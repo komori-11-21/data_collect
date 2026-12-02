@@ -1,0 +1,67 @@
+{
+  "_comment": "初版默认参考阈值（接入内网真实数据后按实测基线校准，对应 SKILL.md 待适配清单 ③；正常使用豁免启发式口径另见 references/general_guide.md）",
+  "slicing": {
+    "_note": "切片过滤：充电标识(先探表确认实际枚举值，勿死等1)、拔充后跳过电压回落秒数、灭屏最短30分钟(1800s)/亮屏最短10分钟(600s)；若只能靠整数电量%反推，需满足最小掉电%或最小时长才判异常",
+    "charge_active_value": 1,
+    "charge_active_values_hint": [1, 2, "Charging", "Full"],
+    "post_unplug_settling_sec": 300,
+    "screen_off_min_duration_sec": 1800,
+    "screen_on_min_duration_sec": 600,
+    "level_pct_fallback_min_drop_pct": 2.0,
+    "level_pct_fallback_min_duration_sec": 7200
+  },
+  "screen_off": {
+    "_note": "灭屏异常判定（两条腿走路）：绝对硬红线防漏抓 + 相对健康Ref抬升防误报；关闭全库正常仍兜底硬抓1段",
+    "abnormal_i_real_ma": 20.0,
+    "severe_i_real_ma": 35.0,
+    "abnormal_drop_rate_pct_per_h": 0.3,
+    "min_deep_sleep_pct": 80.0,
+    "severe_low_deep_sleep_pct": 50.0,
+    "min_ratio_vs_healthy_ref": 1.5,
+    "min_delta_ma_vs_healthy_ref": 10.0,
+    "fallback_pick_highest_when_all_normal": false
+  },
+  "screen_on": {
+    "_note": "亮屏异常触发线：后台陪跑>25%直接抓；高均流先核正常场景豁免并结合健康Ref抬升；关闭全库正常仍兜底硬抓1段",
+    "abnormal_drop_rate_pct_per_h": 12.0,
+    "abnormal_i_real_ma": 1000.0,
+    "severe_i_real_ma": 1400.0,
+    "abnormal_bg_share_pct": 25.0,
+    "exemption_max_bg_share_pct": 15.0,
+    "min_ratio_vs_healthy_ref": 1.4,
+    "min_delta_ma_vs_healthy_ref": 200.0,
+    "multiwin_total_fg_ratio": 1.2,
+    "fallback_pick_highest_when_all_normal": false
+  },
+  "sanity_checks": {
+    "_note": "判异常前口径自检：超过离谱量级或全库100%切片均异常时，强制提示先查单位换算、充电过滤和累计表SUM误用",
+    "max_plausible_screen_off_ma": 500.0,
+    "max_plausible_screen_on_ma": 5000.0,
+    "max_plausible_share_pct": 105.0,
+    "all_slices_abnormal_warning": true
+  },
+  "simulation": {
+    "_note": "软件模拟覆盖率/增量解释率低时的筛查门槛（初版参考）：低于此值先核对是否缺器件表/单位漏换算/采集不全，排除后再排查软件盲区、外设或硬件漏电",
+    "blind_spot_coverage_pct": 35.0,
+    "blind_spot_delta_explain_pct": 30.0
+  },
+  "dual_list_merge": {
+    "_note": "统一4列表双榜合并门槛：大户(%)、线程(%)、频次(次/h)、最少保底前5条、突增Top3",
+    "min_share_pct": 3.0,
+    "min_thread_cpu_pct": 2.0,
+    "min_freq_per_hour": 3.0,
+    "guaranteed_top_n": 5,
+    "diff_surge_top_k": 3
+  },
+  "log_tools": {
+    "_note": "日志预打包与排查参数：前移分钟数、覆盖率止损线、模板暴增倍率(5倍)、差分Top条数、预打包上下文行数、补查上下文与最大补查轮次",
+    "pre_roll_minutes": 10,
+    "min_log_coverage_pct": 5.0,
+    "diff_surge_multiplier": 5.0,
+    "diff_top_k": 15,
+    "digest_context_lines": 20,
+    "context_before_lines": 35,
+    "context_after_lines": 35,
+    "max_followup_queries": 3
+  }
+}

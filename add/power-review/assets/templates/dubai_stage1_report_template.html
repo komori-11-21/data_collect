@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DUBAI 一阶段功耗快筛报告模板 - power-review</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page-bg: #f9f9f7;
+      --surface: #fcfcfb;
+      --surface-subtle: #f3f2ee;
+      --code-bg: #f4f3ef;
+      --text-primary: #0b0b0b;
+      --text-secondary: #52514e;
+      --text-muted: #898781;
+      --border: rgba(11, 11, 11, 0.10);
+      --border-strong: rgba(11, 11, 11, 0.18);
+
+      --status-critical: #d03b3b;
+      --status-critical-bg: rgba(208, 59, 59, 0.09);
+      --status-warning: #a86b00;
+      --status-warning-dot: #f59e0b;
+      --status-warning-bg: rgba(245, 158, 11, 0.13);
+      --status-good: #0b6e24;
+      --status-good-dot: #16a34a;
+      --status-good-bg: rgba(22, 163, 74, 0.10);
+      --accent-blue: #2563eb;
+      --accent-blue-bg: rgba(37, 99, 235, 0.09);
+      --accent-purple: #6d28d9;
+      --accent-purple-bg: rgba(109, 40, 217, 0.09);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:where(:not([data-theme="light"])) {
+        color-scheme: dark;
+        --page-bg: #0d0d0d;
+        --surface: #1a1a19;
+        --surface-subtle: #232321;
+        --code-bg: #141413;
+        --text-primary: #f0efec;
+        --text-secondary: #c3c2b7;
+        --text-muted: #898781;
+        --border: rgba(255, 255, 255, 0.10);
+        --border-strong: rgba(255, 255, 255, 0.20);
+
+        --status-critical: #f06c6c;
+        --status-critical-bg: rgba(208, 59, 59, 0.18);
+        --status-warning: #fbbf24;
+        --status-warning-dot: #fbbf24;
+        --status-warning-bg: rgba(251, 191, 36, 0.15);
+        --status-good: #4ade80;
+        --status-good-dot: #22c55e;
+        --status-good-bg: rgba(34, 197, 94, 0.16);
+        --accent-blue: #60a5fa;
+        --accent-blue-bg: rgba(96, 165, 250, 0.16);
+        --accent-purple: #c4b5fd;
+        --accent-purple-bg: rgba(167, 139, 250, 0.16);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --page-bg: #0d0d0d;
+      --surface: #1a1a19;
+      --surface-subtle: #232321;
+      --code-bg: #141413;
+      --text-primary: #f0efec;
+      --text-secondary: #c3c2b7;
+      --text-muted: #898781;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
+
+      --status-critical: #f06c6c;
+      --status-critical-bg: rgba(208, 59, 59, 0.18);
+      --status-warning: #fbbf24;
+      --status-warning-dot: #fbbf24;
+      --status-warning-bg: rgba(251, 191, 36, 0.15);
+      --status-good: #4ade80;
+      --status-good-dot: #22c55e;
+      --status-good-bg: rgba(34, 197, 94, 0.16);
+      --accent-blue: #60a5fa;
+      --accent-blue-bg: rgba(96, 165, 250, 0.16);
+      --accent-purple: #c4b5fd;
+      --accent-purple-bg: rgba(167, 139, 250, 0.16);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 20px 16px 64px;
+      background: var(--page-bg);
+      color: var(--text-primary);
+      font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Preview switcher banner */
+    .preview-bar {
+      background: var(--surface-subtle);
+      border: 1px dashed var(--border-strong);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .preview-bar-title {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .preview-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12.5px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--text-primary);
+      color: var(--text-primary);
+    }
+
+    .pill-btn.active {
+      background: var(--text-primary);
+      color: var(--surface);
+      border-color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Top meta bar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+
+    .meta-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .meta-sep { color: var(--text-muted); }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-primary);
+      border-radius: 6px;
+      padding: 5px 11px;
+      font-size: 12.5px;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s ease;
+    }
+
+    .btn:hover { background: var(--surface-subtle); }
+
+    .btn-primary {
+      background: var(--text-primary);
+      color: var(--surface);
+      border-color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .btn-primary:hover { opacity: 0.88; background: var(--text-primary); }
+
+    .btn-xs { padding: 3px 8px; font-size: 12px; }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+    }
+
+    .verdict-card { border-left: 4px solid var(--status-critical); }
+    .verdict-card.tone-warning { border-left-color: var(--status-warning-dot); }
+    .verdict-card.tone-good { border-left-color: var(--status-good-dot); }
+    .verdict-card.tone-blue { border-left-color: var(--accent-blue); }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-critical { background: var(--status-critical-bg); color: var(--status-critical); }
+    .badge-warning { background: var(--status-warning-bg); color: var(--status-warning); }
+    .badge-good { background: var(--status-good-bg); color: var(--status-good); }
+    .badge-blue { background: var(--accent-blue-bg); color: var(--accent-blue); }
+    .badge-purple { background: var(--accent-purple-bg); color: var(--accent-purple); }
+    .badge-muted { background: var(--surface-subtle); color: var(--text-secondary); }
+
+    .headline {
+      margin: 0 0 8px;
+      font-size: 19px;
+      line-height: 1.38;
+      font-weight: 700;
+    }
+
+    .summary-text {
+      margin: 0 0 14px;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    /* Fingerprint bar */
+    .fp-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+    }
+
+    .fp-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .fp-label { color: var(--text-muted); font-weight: 600; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      background: var(--surface-subtle);
+      padding: 1px 5px;
+      border-radius: 4px;
+      word-break: break-all;
+    }
+
+    .fp-bar code {
+      background: transparent;
+      padding: 0;
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Alert callout */
+    .callout {
+      border-radius: 8px;
+      padding: 11px 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      border: 1px solid transparent;
+    }
+
+    .callout-critical {
+      background: var(--status-critical-bg);
+      border-color: rgba(208, 59, 59, 0.25);
+      color: var(--text-primary);
+    }
+
+    .callout-warning {
+      background: var(--status-warning-bg);
+      border-color: rgba(245, 158, 11, 0.28);
+      color: var(--text-primary);
+    }
+
+    .callout-good {
+      background: var(--status-good-bg);
+      border-color: rgba(22, 163, 74, 0.26);
+      color: var(--text-primary);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* KPI grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 760px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .kpi-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 13px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.25;
+      margin-bottom: 3px;
+      word-break: break-word;
+    }
+
+    .kpi-value.tone-critical { color: var(--status-critical); }
+    .kpi-value.tone-warning { color: var(--status-warning); }
+    .kpi-value.tone-good { color: var(--status-good); }
+    .kpi-value.tone-blue { color: var(--accent-blue); }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* Two-column layout for "What happened" + "Next step navigation" */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 820px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .bullet-list {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bullet-list li {
+      color: var(--text-secondary);
+    }
+
+    .bullet-list strong {
+      color: var(--text-primary);
+    }
+
+    .nav-kv {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .nav-item {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .nav-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .nav-cmd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: var(--text-primary);
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 9px;
+      margin-top: 6px;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    /* Transfer comment box */
+    .copy-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      white-space: pre-wrap;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text-primary);
+      margin-top: 8px;
+    }
+
+    /* Boundary disclaimer box */
+    .boundary-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--surface-subtle);
+      border-left: 3px solid var(--text-muted);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .boundary-box strong { color: var(--text-primary); }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    tr.row-highlight td {
+      background: var(--status-critical-bg);
+    }
+
+    tr.row-ref td {
+      background: var(--status-good-bg);
+    }
+
+    .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .diff-up { color: var(--status-critical); font-weight: 600; }
+    .diff-warn { color: var(--status-warning); font-weight: 600; }
+    .diff-ok { color: var(--status-good); font-weight: 600; }
+    .muted { color: var(--text-muted); }
+
+    /* Details accordion */
+    details.card {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    details.card summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 15px 20px;
+      font-weight: 700;
+      font-size: 14.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+
+    details.card summary::-webkit-details-marker { display: none; }
+
+    details.card summary:hover { background: var(--surface-subtle); }
+
+    .details-body {
+      padding: 4px 20px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .sub-block-title {
+      margin: 12px 0 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .slot-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 720px) {
+      .slot-grid { grid-template-columns: 1fr; }
+    }
+
+    .slot-card {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+    }
+
+    .slot-card.hit {
+      border-color: rgba(208, 59, 59, 0.35);
+      background: var(--status-critical-bg);
+    }
+
+    .slot-card.missing {
+      opacity: 0.72;
+      border-style: dashed;
+    }
+
+    .slot-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    .memory-card {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 13px;
+    }
+
+    .memory-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: var(--text-primary);
+      color: var(--surface);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 999;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 模板预览切换栏（正式脚本渲染单份报告时可隐藏此块） -->
+    <div class="preview-bar" id="previewBar">
+      <div class="preview-bar-title">
+        <span class="badge badge-purple">模板样板预览</span>
+        <span>切换 6 种 DUBAI 一阶段典型出口（含正常放行 / 待观察 / 自动沉淀待审核），查看真实产出样式：</span>
+      </div>
+      <div class="preview-pills" id="scenarioPills"></div>
+    </div>
+
+    <!-- 顶部单据元信息 -->
+    <div class="topbar">
+      <div class="meta-items" id="metaItems"></div>
+      <button class="btn" id="themeToggle" type="button">切换深/浅色</button>
+    </div>
+
+    <!-- 1. 第一屏核心拍板结论卡 -->
+    <section class="card verdict-card" id="verdictCard">
+      <div class="badge-row" id="badgeRow"></div>
+      <h1 class="headline" id="headline"></h1>
+      <p class="summary-text" id="summaryText"></p>
+
+      <div class="fp-bar">
+        <div class="fp-left">
+          <span class="fp-label">标准化物理指纹</span>
+          <code id="fingerprintCode"></code>
+          <span class="muted" id="clusterHint"></span>
+        </div>
+        <button class="btn btn-xs" id="copyFpBtn" type="button">复制指纹</button>
+      </div>
+
+      <div id="alertSlot"></div>
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <div id="transferSlot"></div>
+      <div id="baselineNoticeSlot"></div>
+    </section>
+
+    <!-- 2. 发生了什么 + 下一步查证导航卡 -->
+    <div class="two-col">
+      <section class="card">
+        <div class="section-header">
+          <h2 class="section-title">发生了什么（大白话结论）</h2>
+          <span class="section-sub" id="sliceTag"></span>
+        </div>
+        <ul class="bullet-list" id="plainBullets"></ul>
+        <div class="boundary-box" id="boundaryBox"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-header">
+          <h2 class="section-title">下一步怎么处理 &amp; 查证导航</h2>
+          <span class="section-sub" id="nextStepTag"></span>
+        </div>
+        <div class="nav-kv" id="navPanel"></div>
+      </section>
+    </div>
+
+    <!-- 3. Target vs Ref 四列对比表 -->
+    <section class="card">
+      <div class="section-header">
+        <h2 class="section-title">核心证据对比：异常段（Target）vs 同机正常参照段（Ref）</h2>
+        <span class="section-sub" id="compareMeta"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>维度</th>
+              <th>监控项 / 对象</th>
+              <th>异常段（Target）</th>
+              <th>正常参照段（Ref）</th>
+              <th>差异与判定</th>
+            </tr>
+          </thead>
+          <tbody id="comparisonBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. 全库有效放电切片总览 -->
+    <section class="card">
+      <div class="section-header">
+        <h2 class="section-title">全库有效放电切片总览</h2>
+        <span class="section-sub" id="slicesSummary">已剔除充电及拔充后 300s 电量回落期；每段独立评级，不再一刀切全标异常</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>类型</th>
+              <th>时间窗</th>
+              <th>时长</th>
+              <th>真实均流</th>
+              <th>掉电率</th>
+              <th>一阶段标签</th>
+              <th>简要说明</th>
+            </tr>
+          </thead>
+          <tbody id="slicesBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. 默认折叠：7/8 维槽位体检底稿 & 知识库召回详情 -->
+    <details class="card" id="rawDetails">
+      <summary>
+        <span>展开 DUBAI 原始槽位体检与知识库召回底稿</span>
+        <span class="section-sub" id="detailsSummaryHint"></span>
+      </summary>
+      <div class="details-body">
+        <div>
+          <div class="sub-block-title">
+            <span id="slotSectionTitle"></span>
+            <span class="section-sub">缺失表诚实标「无数据」，绝不填 0 伪造</span>
+          </div>
+          <div class="slot-grid" id="slotGrid"></div>
+        </div>
+
+        <div>
+          <div class="sub-block-title">
+            <span>power_memory.db 预召回记录（模块查证地图 &amp; 故障死法库）</span>
+            <span class="section-sub">一阶段只读召回，不执行知识写回</span>
+          </div>
+          <div id="memoryList" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <div class="toast" id="toast">已复制</div>
+
+  <script>
+    // =========================================================================
+    // 数据驱动结构：直接双击打开本模板时展示 4 场景预览；
+    // 经 stage1_finalize.py 注入 window.__DUBAI_REPORT_DATA__ 后自动隐藏预览条并渲染真实单机报告。
+    // =========================================================================
+    /*__DUBAI_REPORT_DATA_PLACEHOLDER__*/
+    const SCENARIOS = {
+      screen_off_deep_log: {
+        label: "1. 灭屏异常 · 建议深挖",
+        meta: {
+          device_id: "BETA-W10-003",
+          stat_date: "2026-11-19",
+          model_spec: "MatePad Pro 13.2 · 10100 mAh",
+          version: "5.0.0.128(Beta3)",
+          user_feedback: "昨晚睡前充满拔电，一觉睡醒掉了 18% 电，摸着背板微温",
+          analysis_stage: "dubai_only",
+          skill_name: "power-review (v2 一阶段 DUBAI 快筛)"
+        },
+        verdict: {
+          tone: "critical",
+          power_verdict: "异常偏高",
+          attribution_status: "待精选日志深挖",
+          deep_log_advice: "建议深挖",
+          confidence: "初筛（数据共振）",
+          owner_team: null,
+          headline: "灭屏待机异常（均流 138 mA，正常段的 8.6 倍），头号嫌犯锁定 com.vendor.syncd 后台持锁与高频唤醒，建议按指纹挑 1 台代表机进二阶段日志深挖",
+          summary: "DUBAI 数据层已排除正常听歌/下载豁免，且软件模拟覆盖率达 86%（属明确软件可控耗电，非硬件底电流漏电）。异常段内 AP 深睡率骤降至 12.4%，与同步服务长持锁及定时器唤醒完全共振。",
+          fingerprint: "screen_off|low_deep_sleep|wakelock:SyncKeepAliveLock|pkg:com.vendor.syncd",
+          cluster_hint: "可用于同批次指纹聚类，每簇仅需挑 1 台代表机翻日志",
+          alert: null,
+          transfer_comment: null
+        },
+        kpis: [
+          { label: "目标段真实均流 (I_real)", value: "138.4 mA", sub: "Ref 参照段 16.1 mA（8.6x）· 掉电 1.37%/h", tone: "critical" },
+          { label: "AP 深度休眠率", value: "12.4%", sub: "异常红线 < 80% · Ref 参照段 93.8%", tone: "critical" },
+          { label: "增量解释率 / 覆盖率", value: "86.2%", sub: "阈值 >= 30% · 软件可解释，非硬件暗电流", tone: "good" },
+          { label: "跨表共振头号嫌犯", value: "com.vendor.syncd", sub: "持锁 89.2% + 唤醒 46次/h + CPU Share 54%", tone: "warning" }
+        ],
+        slice_tag: "主异常段：00:15 ~ 06:45（390 min · 连续灭屏）",
+        plain_bullets: [
+          "<strong>耗电有多严重</strong>：整段 6.5 小时连续灭屏掉了 <strong>899 mAh（8.9% 电量）</strong>，真实均流 <strong>138.4 mA</strong>，是同机正常灭屏段（16.1 mA）的 <strong>8.6 倍</strong>。",
+          "<strong>谁在偷偷耗电</strong>：AP 深睡率从正常 93.8% 暴跌到 12.4%，后台应用 <code>com.vendor.syncd</code> 持有 <code>SyncKeepAliveLock</code> 占全段时长的 <strong>89.2%</strong>，同时伴随 <code>sync_retry_alarm</code> 每小时唤醒 46 次，CPU 模拟占比 54.3% 居全机第一。",
+          "<strong>外设与正常场景已排除</strong>：手写笔无异常复充、无音频播放、Wi-Fi 实测吞吐仅 1.8 MB/h（排除真大流量下载豁免）。",
+          "<strong>同单其余时段</strong>：昨日白天 14:10~15:20 亮屏游戏段耗电 1180 mA，属正常重度使用已豁免，与本次夜间掉电无关。"
+        ],
+        boundary_note: "<strong>一阶段能力边界（尚未实锤项）</strong>：DUBAI 仅证实 <code>com.vendor.syncd</code> 长时间未放锁且高频重试，但<strong>无法看到代码里为何没释放锁、具体返回什么错误码、或是否由其他进程通过 ProxyLock 代持</strong>。需二阶段 <code>deep_log</code> 查日志闭环后方可定责转单。",
+        next_step_tag: "出口：按指纹聚类 -> 挑代表机跑 deep_log",
+        nav: {
+          action_summary: "先看同批次有没有其他设备命中相同指纹 <code>screen_off|low_deep_sleep|wakelock:SyncKeepAliveLock|pkg:com.vendor.syncd</code>，每簇挑 1 台日志完整的代表机发起二阶段日志深挖。",
+          log_window: "2026-11-19 00:05:00 ~ 06:45:00（已自动前移 10 分钟抓锁申请现场）",
+          keywords: ["SyncKeepAliveLock", "com.vendor.syncd", "sync_retry_alarm", "acquireWakeLock", "retry|failed|err="],
+          grep_cmd: "python log_funnel.py --log-dir <log_dir> --start \"2026-11-19 00:05:00\" --end \"2026-11-19 06:45:00\" --ref-start \"2026-11-18 12:20:00\" --ref-end \"2026-11-18 13:50:00\"",
+          hiperf_cmd: null
+        },
+        compare_meta: "双榜合并（大户 Top 5 ∪ 突增 Top 3）· 异常段 00:15~06:45 vs Ref 昨日午间灭屏 12:20~13:50",
+        comparison_rows: [
+          { dim: "整机真值", entity: "电池真实均流 I_real", target: "138.4 mA", ref: "16.1 mA", diff: "+122.3 mA (8.6x)", tone: "up", highlight: true },
+          { dim: "深睡指标", entity: "AP 深度休眠率", target: "12.4%", ref: "93.8%", diff: "-81.4 pp（严重睡不着）", tone: "up", highlight: true },
+          { dim: "后台持锁", entity: "SyncKeepAliveLock (com.vendor.syncd)", target: "89.2% (348 min)", ref: "0.3% (0.3 min)", diff: "+88.9 pp（共振主嫌）", tone: "up", highlight: true },
+          { dim: "高频唤醒", entity: "Alarm: sync_retry_alarm", target: "46.2 次/h", ref: "0.0 次/h", diff: "异常段新增突增 Top1", tone: "up", highlight: true },
+          { dim: "器件占比", entity: "CPU 模拟 Share %", target: "54.3%", ref: "18.0%", diff: "+36.3 pp", tone: "warn", highlight: false },
+          { dim: "网络吞吐", entity: "Wi-Fi 实际数据吞吐", target: "1.8 MB/h（小包 420 pkt/h）", ref: "0.4 MB/h", diff: "低吞吐高包率（不豁免）", tone: "warn", highlight: false },
+          { dim: "平板外设", entity: "手写笔磁吸充电 / 键盘", target: "0 min（未连接）", ref: "0 min", diff: "无异常", tone: "ok", highlight: false },
+          { dim: "兜底汇总", entity: "Others（其余低占比应用合计）", target: "14.1%", ref: "21.5%", diff: "正常背景", tone: "muted", highlight: false }
+        ],
+        slices: [
+          { type: "灭屏", window: "11-19 00:15 ~ 06:45", duration: "390 min", real_ma: "138.4 mA", drop_rate: "1.37%/h", tag: "主异常段", tag_tone: "critical", note: "命中报障窗 · 均流 >20mA & 深睡 <80%", row_class: "row-highlight" },
+          { type: "灭屏", window: "11-18 12:20 ~ 13:50", duration: "90 min", real_ma: "16.1 mA", drop_rate: "0.16%/h", tag: "Ref 参照段", tag_tone: "good", note: "同库灭屏最低均流段，作为正常基线", row_class: "row-ref" },
+          { type: "亮屏", window: "11-18 14:10 ~ 15:20", duration: "70 min", real_ma: "1180.0 mA", drop_rate: "11.7%/h", tag: "正常豁免", tag_tone: "muted", note: "前台重度游戏占比 94%，无关后台仅 4.2%", row_class: "" },
+          { type: "亮屏", window: "11-18 20:30 ~ 21:55", duration: "85 min", real_ma: "485.0 mA", drop_rate: "4.8%/h", tag: "正常", tag_tone: "muted", note: "正常图文浏览，无异常特征", row_class: "" }
+        ],
+        slot_title: "灭屏 7 维槽位自检清单（SQL_OFF_1 ~ SQL_OFF_7）",
+        slots: [
+          { id: "SQL_OFF_1", name: "AP/子系统深睡 & 覆盖率", status: "异常命中", tone: "critical", detail: "AP 深睡 12.4%，Modem/WiFi 子系统深睡 31.0%；增量解释率 86.2%（软件可解释）。" },
+          { id: "SQL_OFF_2", name: "后台持锁 & 冻结失败", status: "异常命中", tone: "critical", detail: "SyncKeepAliveLock 持锁 89.2%，进程冻结失败 14 次（原因：持有活跃 WakeLock）。" },
+          { id: "SQL_OFF_3", name: "Wakeup IRQ & Alarm", status: "异常命中", tone: "critical", detail: "sync_retry_alarm 46.2 次/h；硬件 IRQ 以 timer_wakeup 为主（51 次/h）。" },
+          { id: "SQL_OFF_4", name: "器件 & 后台应用 Share%", status: "异常命中", tone: "warning", detail: "CPU 54.3%、WiFi 22.1%；头号后台 com.vendor.syncd 占总模拟耗电 61.8%。" },
+          { id: "SQL_OFF_5", name: "CPU 线程 & 网络/扫描", status: "部分无数据", tone: "muted", detail: "WiFi 吞吐 1.8 MB/h（420 pkt/h），无 BLE/GPS 扫描；线程级 thread_time 表缺失（标无数据）。" },
+          { id: "SQL_OFF_6", name: "平板外设（笔/键盘/霍尔）", status: "正常", tone: "good", detail: "无手写笔充电记录，无 PogoPin 键盘连接，霍尔开关无抖动，无 OTG 供电。" },
+          { id: "SQL_OFF_7", name: "端侧 AbnormalEvents 堆栈", status: "无数据", tone: "muted", detail: "当前 .db 不包含端侧异常事件堆栈表（标无数据，未填 0）。", missing: true }
+        ],
+        memories: [
+          {
+            table: "表 1 · 模块查证地图（已验证）",
+            badge_tone: "blue",
+            title: "云同步服务 com.vendor.syncd",
+            meta: "责任团队：云服务客户端组 · 最近更新：2026-11-10",
+            content: "查证入口：日志 Tag 为 SyncService / CloudSyncJob；常见异常模式为弱网或 Token 过期后未做指数退避，循环持 SyncKeepAliveLock 重试。二阶段建议重点搜索 acquireWakeLock 与 auth_err/timeout。"
+          },
+          {
+            table: "表 2 · 故障死法库（candidate 候选 · 仅供提示）",
+            badge_tone: "warning",
+            title: "弱网下云同步重试锁未设超时上限",
+            meta: "状态：candidate（待人工转正，不可直接免查日志转单） · 关联版本：5.0.0.120",
+            content: "历史相似单据中，同步失败后未释放 SyncKeepAliveLock 导致整夜不深睡。因本条目尚未转正，一阶段不直接定责，供二阶段日志子代理优先核实。"
+          }
+        ]
+      },
+
+      hardware_blind_spot: {
+        label: "2. 灭屏异常 · 低覆盖率暗电流预警",
+        meta: {
+          device_id: "BETA-W10-019",
+          stat_date: "2026-11-19",
+          model_spec: "MatePad Pro 13.2 · 10100 mAh",
+          version: "5.0.0.128(Beta3)",
+          user_feedback: "插着磁吸键盘和手写笔放包里一天，完全没用掉了 26% 电",
+          analysis_stage: "dubai_only",
+          skill_name: "power-review (v2 一阶段 DUBAI 快筛)"
+        },
+        verdict: {
+          tone: "warning",
+          power_verdict: "异常偏高",
+          attribution_status: "疑似硬件/外设暗电流（软件静默矛盾）",
+          deep_log_advice: "优先查外设/底层驱动日志，勿盲查上层 App",
+          confidence: "初筛（物理矛盾预警）",
+          owner_team: "外设/底层供电组（待日志复核）",
+          headline: "物理静默矛盾：AP 深睡 94.6% 但真实均流高达 96 mA，软件增量解释率仅 13.8%（< 30% 盲区），高度疑似手写笔反复复充或底层硬件漏电",
+          summary: "上层软件（CPU/持锁/唤醒/应用）均处于极度安静的休眠状态，却存在约 80 mA 无法被软件模型解释的底电流。外设表检出手写笔磁吸充电触发 9 次短时复充，请勿浪费时间排查上层应用进程。",
+          fingerprint: "screen_off|high_deep_sleep_low_explain|delta_explain_lt_30|peripheral:stylus_recharge_loop",
+          cluster_hint: "低覆盖率物理矛盾簇，需联动外设/驱动团队看内核与充电 IC 日志",
+          alert: {
+            tone: "critical",
+            title: "低覆盖率盲区预警（增量解释率 13.8% < 30% 红线）",
+            text: "已先排除“单位换算/漏表”误差：本段 AP 深睡 94.6%、软件模拟总均流仅 13.2 mA，而电池真实放电 96.4 mA，存在 83.2 mA 物理黑洞。强信号指向未纳入软件功耗模型的外设供电（磁吸笔复充/PogoPin）或主板器件漏电。"
+          },
+          transfer_comment: null
+        },
+        kpis: [
+          { label: "目标段真实均流 (I_real)", value: "96.4 mA", sub: "Ref 参照段 14.8 mA（6.5x）· 掉电 0.95%/h", tone: "critical" },
+          { label: "AP 深度休眠率", value: "94.6%", sub: "AP 睡得很深（正常 > 80%），与高耗电矛盾", tone: "good" },
+          { label: "增量解释率（盲区指标）", value: "13.8%", sub: "远低于 30% 红线 · 83 mA 软件无法解释", tone: "critical" },
+          { label: "外设异常强信号", value: "手写笔复充 9 次", sub: "累计无线反充 142 min（99%↔100% 震荡）", tone: "warning" }
+        ],
+        slice_tag: "主异常段：09:10 ~ 18:30（560 min · 背包灭屏）",
+        plain_bullets: [
+          "<strong>核心矛盾点</strong>：连续 9.3 小时灭屏掉了 <strong>900 mAh（8.9%）</strong>，均流 <strong>96.4 mA</strong>；但同期 AP 深睡率高达 <strong>94.6%</strong>，所有后台应用和唤醒几乎为零。",
+          "<strong>为什么不让你去查 App</strong>：软件模拟总耗电仅能解释 <strong>13.8%</strong> 的增量（不到 30% 门槛），说明大头电量不是被 CPU 或某款 App 吃掉的，而是从软件统计不到的硬件/外设通道流走的。",
+          "<strong>外设槽位抓住强线索</strong>：<code>SQL_OFF_6</code> 显示该时段磁吸手写笔触发 <strong>9 次反复充电</strong>（累计 142 分钟，远超单次正常笔充 <45min 的豁免上限），疑似触点/固件导致 100%↔99% 反复拉起反充。"
+        ],
+        boundary_note: "<strong>一阶段能力边界</strong>：DUBAI 只能看到笔充事件次数和总时长，无法确认是手写笔固件掉电误报、磁吸线圈驱动状态机异常，还是 PogoPin 键盘同步漏电。二阶段应跳过上层应用日志，直接查内核无线充/外设驱动日志。",
+        next_step_tag: "出口：定向查外设/充电驱动日志",
+        nav: {
+          action_summary: "不要走常规应用持锁排查，直接切出异常段内核/外设日志，核查无线充 IC 状态机（100%↔99% 乒乓）与 PogoPin 供电开关。",
+          log_window: "2026-11-19 09:00:00 ~ 18:30:00",
+          keywords: ["stylus_wlc", "wireless_tx", "pogopin_vbus", "hall_sensor", "charge_done", "recharge"],
+          grep_cmd: "python log_funnel.py --log-dir <log_dir> --start \"2026-11-19 09:00:00\" --end \"2026-11-19 18:30:00\" --focus-tags stylus_wlc,pogopin,power_supply",
+          hiperf_cmd: null
+        },
+        compare_meta: "异常段 09:10~18:30（挂笔+键盘）vs Ref 昨晚灭屏 01:00~07:00（未挂外设）",
+        comparison_rows: [
+          { dim: "整机真值", entity: "电池真实均流 I_real", target: "96.4 mA", ref: "14.8 mA", diff: "+81.6 mA (6.5x)", tone: "up", highlight: true },
+          { dim: "模型对账", entity: "软件模拟总均流 / 增量解释率", target: "13.2 mA（解释率 13.8%）", ref: "11.9 mA（覆盖率 80%）", diff: "83 mA 暗电流未解释", tone: "up", highlight: true },
+          { dim: "平板外设", entity: "手写笔无线反充次数 & 时长", target: "9 次 / 142 min", ref: "0 次 / 0 min", diff: "超单次 <45min 豁免线", tone: "up", highlight: true },
+          { dim: "平板外设", entity: "PogoPin 键盘连接时长", target: "560 min（全程连接）", ref: "0 min", diff: "需核查键盘休眠供电", tone: "warn", highlight: false },
+          { dim: "深睡指标", entity: "AP 深度休眠率", target: "94.6%", ref: "95.2%", diff: "-0.6 pp（正常）", tone: "ok", highlight: false },
+          { dim: "后台持锁", entity: "Top1 持锁总占比", target: "0.8%", ref: "0.5%", diff: "无异常持锁", tone: "ok", highlight: false }
+        ],
+        slices: [
+          { type: "灭屏", window: "11-19 09:10 ~ 18:30", duration: "560 min", real_ma: "96.4 mA", drop_rate: "0.95%/h", tag: "主异常段", tag_tone: "critical", note: "高深睡低解释率 + 笔复充 9 次", row_class: "row-highlight" },
+          { type: "灭屏", window: "11-19 01:00 ~ 07:00", duration: "360 min", real_ma: "14.8 mA", drop_rate: "0.15%/h", tag: "Ref 参照段", tag_tone: "good", note: "未吸附手写笔，整机待机完全正常", row_class: "row-ref" }
+        ],
+        slot_title: "灭屏 7 维槽位自检清单（SQL_OFF_1 ~ SQL_OFF_7）",
+        slots: [
+          { id: "SQL_OFF_1", name: "AP/子系统深睡 & 覆盖率", status: "异常命中", tone: "critical", detail: "AP 深睡 94.6% 正常，但增量解释率仅 13.8%（<30% 触发物理静默矛盾分流）。" },
+          { id: "SQL_OFF_2", name: "后台持锁 & 冻结失败", status: "正常", tone: "good", detail: "最高单锁占比 0.8%，无冻结失败。" },
+          { id: "SQL_OFF_3", name: "Wakeup IRQ & Alarm", status: "正常", tone: "good", detail: "每小时唤醒 3.1 次，处于正常基线。" },
+          { id: "SQL_OFF_4", name: "器件 & 后台应用 Share%", status: "正常", tone: "good", detail: "无异常突增软件大户。" },
+          { id: "SQL_OFF_5", name: "CPU 线程 & 网络/扫描", status: "正常", tone: "good", detail: "无偷跑线程，无扫描活动。" },
+          { id: "SQL_OFF_6", name: "平板外设（笔/键盘/霍尔）", status: "异常命中", tone: "critical", detail: "手写笔反复拉起无线充 9 次（142 min），PogoPin 键盘全程在线；霍尔无异常。" },
+          { id: "SQL_OFF_7", name: "端侧 AbnormalEvents 堆栈", status: "无数据", tone: "muted", detail: "未采集到端侧异常事件表。", missing: true }
+        ],
+        memories: [
+          {
+            table: "表 1 · 模块查证地图（已验证）",
+            badge_tone: "blue",
+            title: "外设供电 · 手写笔无线反充（stylus_wlc）",
+            meta: "责任团队：平板外设与供电组 · 最近更新：2026-11-12",
+            content: "查证入口：内核日志搜 stylus_wlc / wireless_tx。正常满电后应关断 TX 线圈；若出现 100%↔99% 周期性拉起，通常表现为 AP 深睡正常但底电流多出 60~110 mA。"
+          }
+        ]
+      },
+
+      memory_hit_direct: {
+        label: "3. 撞库命中历史案例 · 免深挖直转",
+        meta: {
+          device_id: "BETA-W10-041",
+          stat_date: "2026-11-19",
+          model_spec: "MatePad Pro 13.2 · 10100 mAh",
+          version: "5.0.0.125(Beta2)",
+          user_feedback: "夜间待机耗电很快，早上起来掉 12%",
+          analysis_stage: "dubai_only",
+          skill_name: "power-review (v2 一阶段 DUBAI 快筛)"
+        },
+        verdict: {
+          tone: "blue",
+          power_verdict: "异常偏高",
+          attribution_status: "撞库命中已知案例（可免查日志）",
+          deep_log_advice: "撞库已命中 · 可免深挖直接转单",
+          confidence: "高（命中已转正案例 #CASE-018）",
+          owner_team: "多媒体音频框架组",
+          headline: "已命中知识库确认案例 #CASE-018：蓝牙断连后 AudioMixLock 漏释放，建议直接转交【多媒体音频框架组】，无需重复翻日志",
+          summary: "DUBAI 特征与已转正案例 100% 匹配（灭屏 AP 深睡 < 15% + AudioMixLock 持锁 > 80% + Audio 硬件 Share > 40% + 前台无音乐播放进程），版本号 5.0.0.125 落在该 Bug 未合入修复的区间内。",
+          fingerprint: "screen_off|low_deep_sleep|wakelock:AudioMixLock|hw:audio_idle_leak",
+          cluster_hint: "命中 confirmed 知识库案例，跳过二阶段节省分析耗时与 Token",
+          alert: {
+            tone: "good",
+            title: "已触发“撞库免深挖”快捷出口",
+            text: "历史案例 #CASE-018 已在 5.0.0.124 经日志实锤并由人工在功耗知识库转正（修复预计合入 5.0.0.132），可直接复制下方转单评语合单处理。"
+          },
+          transfer_comment: "【DUBAI 一阶段撞库直判 · 建议合单至多媒体音频框架组】\n设备：BETA-W10-041（版本 5.0.0.125）| 异常段：11-19 01:20~06:50（灭屏 330 min）\n实测数据：真实均流 112.5 mA（同机 Ref 正常段 15.2 mA，7.4 倍），AP 深睡率 8.1%，软件解释率 82.4%。\n共振证据：AudioMixLock 持锁占全段 94.8%，Audio 器件模拟占比 47.2%，期间无任何音乐/通话前台及后台音频流（已排除熄屏听歌豁免）。\n结论：特征与知识库已转正案例 #CASE-018（蓝牙断连后 AudioMixLock 未释放，计划 5.0.0.132 修复）完全一致，建议归类已知问题并验证新版本。"
+        },
+        kpis: [
+          { label: "目标段真实均流 (I_real)", value: "112.5 mA", sub: "Ref 参照段 15.2 mA（7.4x）· 掉电 1.11%/h", tone: "critical" },
+          { label: "AP 深度休眠率", value: "8.1%", sub: "AudioMixLock 持锁 94.8% 阻止系统深睡", tone: "critical" },
+          { label: "推荐责任团队", value: "多媒体音频框架组", sub: "命中 confirmed 案例 #CASE-018（合单）", tone: "blue" },
+          { label: "一阶段节省动作", value: "免查日志", sub: "可直接转单，如需复验可手动升二阶段", tone: "good" }
+        ],
+        slice_tag: "主异常段：01:20 ~ 06:50（330 min · 连续灭屏）",
+        plain_bullets: [
+          "<strong>为何排除“熄屏听歌”白名单</strong>：虽然 Audio 器件占比高达 47.2%，但 DUBAI 显示期间没有任何音乐、播客或通话应用的活跃音频流，属于典型的<strong>空持音频通路漏电</strong>。",
+          "<strong>为何可直接免查日志</strong>：指纹与知识库已转正条目 <code>#CASE-018</code> 完全一致，且当前设备版本（5.0.0.125）低于修复合入版本（5.0.0.132）。"
+        ],
+        boundary_note: "<strong>风险提示</strong>：若该设备已升级至 5.0.0.132 及以上版本仍复现此指纹，则说明存在新引入的同类漏释放路径，此时请勿直接合单，应触发二阶段日志深挖。",
+        next_step_tag: "出口：复制转单评语合单",
+        nav: {
+          action_summary: "直接复制上方「一键转单评语」归类至已知 Bug（#CASE-018），无需投入二阶段查日志。",
+          log_window: "无需抓取（仅当 5.0.0.132+ 回归复现时，再抓 01:10 ~ 06:50 日志）",
+          keywords: ["AudioMixLock", "AudioFlinger", "A2DP_DISCONNECTED"],
+          grep_cmd: null,
+          hiperf_cmd: null
+        },
+        compare_meta: "异常段 01:20~06:50 vs Ref 同机灭屏 13:00~14:30",
+        comparison_rows: [
+          { dim: "整机真值", entity: "电池真实均流 I_real", target: "112.5 mA", ref: "15.2 mA", diff: "+97.3 mA (7.4x)", tone: "up", highlight: true },
+          { dim: "深睡指标", entity: "AP 深度休眠率", target: "8.1%", ref: "94.5%", diff: "-86.4 pp", tone: "up", highlight: true },
+          { dim: "后台持锁", entity: "AudioMixLock (audioserver)", target: "94.8%", ref: "0.0%", diff: "+94.8 pp（命中 #CASE-018）", tone: "up", highlight: true },
+          { dim: "器件占比", entity: "Audio 器件 Share %", target: "47.2%（无播放流）", ref: "0.0%", diff: "空载音频通路漏电", tone: "up", highlight: true },
+          { dim: "软件解释率", entity: "增量解释率", target: "82.4%", ref: "85.0%", diff: "软件可解释", tone: "ok", highlight: false }
+        ],
+        slices: [
+          { type: "灭屏", window: "11-19 01:20 ~ 06:50", duration: "330 min", real_ma: "112.5 mA", drop_rate: "1.11%/h", tag: "撞库命中", tag_tone: "blue", note: "完全匹配 #CASE-018，建议直接合单", row_class: "row-highlight" },
+          { type: "灭屏", window: "11-18 13:00 ~ 14:30", duration: "90 min", real_ma: "15.2 mA", drop_rate: "0.15%/h", tag: "Ref 参照段", tag_tone: "good", note: "正常待机基线", row_class: "row-ref" }
+        ],
+        slot_title: "灭屏 7 维槽位自检清单（SQL_OFF_1 ~ SQL_OFF_7）",
+        slots: [
+          { id: "SQL_OFF_1", name: "AP/子系统深睡 & 覆盖率", status: "异常命中", tone: "critical", detail: "AP 深睡 8.1%，增量解释率 82.4%。" },
+          { id: "SQL_OFF_2", name: "后台持锁 & 冻结失败", status: "异常命中", tone: "critical", detail: "audioserver 持 AudioMixLock 达 94.8%。" },
+          { id: "SQL_OFF_3", name: "Wakeup IRQ & Alarm", status: "正常", tone: "good", detail: "无异常高频 Alarm 唤醒。" },
+          { id: "SQL_OFF_4", name: "器件 & 后台应用 Share%", status: "异常命中", tone: "critical", detail: "Audio 器件 47.2%、CPU 34.0%，但无音乐类 App 活跃。" },
+          { id: "SQL_OFF_5", name: "CPU 线程 & 网络/扫描", status: "正常", tone: "good", detail: "音频混音线程空转占用 CPU 18%，网络无异常。" },
+          { id: "SQL_OFF_6", name: "平板外设（笔/键盘/霍尔）", status: "正常", tone: "good", detail: "无异常外设耗电。" },
+          { id: "SQL_OFF_7", name: "端侧 AbnormalEvents 堆栈", status: "无数据", tone: "muted", detail: "未采集到端侧异常事件表。", missing: true }
+        ],
+        memories: [
+          {
+            table: "表 2 · 故障死法库（confirmed 已转正 · 命中！）",
+            badge_tone: "good",
+            title: "#CASE-018 蓝牙耳机断连后 AudioMixLock 漏释放",
+            meta: "责任团队：多媒体音频框架组 · 状态：confirmed · 修复版本：5.0.0.132",
+            content: "特征：灭屏 AP 深睡 < 15%，AudioMixLock 占比 > 80%，Audio 器件高占且无实际音频播放流。根因为 A2DP 异常断连分支遗漏 releaseOutputLock()。"
+          }
+        ]
+      },
+
+      screen_on_exempt: {
+        label: "4. 亮屏排查 · 正常耗电豁免（含亮屏 8 维）",
+        meta: {
+          device_id: "BETA-W10-088",
+          stat_date: "2026-11-19",
+          model_spec: "MatePad Pro 13.2 · 10100 mAh",
+          version: "5.0.0.128(Beta3)",
+          user_feedback: "下午开网课同时分屏记笔记，感觉掉电有点快",
+          analysis_stage: "dubai_only",
+          skill_name: "power-review (v2 一阶段 DUBAI 快筛)"
+        },
+        verdict: {
+          tone: "good",
+          power_verdict: "正常耗电",
+          attribution_status: "正常豁免（亮屏重度分屏场景）",
+          deep_log_advice: "正常豁免 · 无需深挖，直接关单",
+          confidence: "高（命中亮屏白名单且后台干净）",
+          owner_team: "无需转单（正常关闭）",
+          headline: "属于正常重度使用耗电（网课视频会议 + 分屏记笔记并发，无关后台仅 6.4%），无后台偷跑与高刷锁死，建议直接关闭",
+          summary: "虽然亮屏掉电率达 13.8%/h（触发亮屏 12%/h 审查线），但经亮屏 8 维核验：两款前台应用并发时长占全段 188%，屏幕亮度高（76%），且无关后台陪跑仅 6.4%（远低于 15% 硬前提），无长持锁、无高频唤醒、无异常热降频。",
+          fingerprint: "screen_on|exempt:split_screen_meeting_note|bg_clean",
+          cluster_hint: "正常使用白名单豁免，可直接批量关闭同特征反馈",
+          alert: {
+            tone: "good",
+            title: "亮屏白名单硬前提全部通过",
+            text: "已核验：无关后台陪跑 6.4%（< 15%）、无异常长持锁、无高频唤醒、屏幕 LTPO 动态调频正常（60Hz/90Hz 切换，未锁死 120Hz）、壳温平稳无异常热降频。"
+          },
+          transfer_comment: "【DUBAI 一阶段正常豁免 · 建议关闭】\n设备：BETA-W10-088（版本 5.0.0.128）| 报障段：11-19 14:00~15:35（亮屏 95 min）\n核验结果：该时段真实均流 1392 mA（掉电 13.8%/h），前台同时分屏运行视频会议（驻留 96%）与笔记应用（驻留 92%，手写笔活跃），且屏幕平均亮度 76%。\n异常排查：无关后台总占比仅 6.4%（< 15% 阈值），LTPO 刷新率动态回落正常（>=120Hz 仅占 11%），无后台偷跑与持锁，判定为重度多窗并发场景下的正常功耗表现，建议向用户解释并关闭。"
+        },
+        kpis: [
+          { label: "目标段真实均流 (I_real)", value: "1392 mA", sub: "掉电 13.8%/h · Ref 轻度阅读段 460 mA（3.0x）", tone: "warning" },
+          { label: "多窗并发 & 屏幕亮度", value: "双前台 188%", sub: "会议 96% + 笔记 92% · 平均亮度 76%", tone: "blue" },
+          { label: "无关后台陪跑占比", value: "6.4%", sub: "白名单硬前提 < 15% · 后台干净无拖累", tone: "good" },
+          { label: "LTPO 高刷 (>=120Hz)", value: "11.2%", sub: "未锁高刷 · 60Hz 驻留 64%，GPU 合成比正常", tone: "good" }
+        ],
+        slice_tag: "报障主段：14:00 ~ 15:35（95 min · 连续亮屏）",
+        plain_bullets: [
+          "<strong>为什么掉电快但判正常</strong>：该时段同时开启了<strong>视频会议（摄像头/音频+网络编解码）与分屏手写笔记</strong>，两款前台应用总驻留达 188%（超过 120% 多窗并发认定线），叠加 76% 较高亮度，1392 mA 符合平板双窗重负载功耗预期。",
+          "<strong>已确认没有“顺带拖后腿”的后台</strong>：亮屏豁免必须过“后台干净”硬门槛——实测无关后台总占比仅 <strong>6.4%</strong>，没有流氓进程陪跑，也没有锁死 120Hz 高刷。",
+          "<strong>补充说明</strong>：当前 .db 缺少线程级明细表，因已确认属正常前台负载，无需线下补抓 <code>hiperf</code>。"
+        ],
+        boundary_note: "<strong>一阶段能力边界</strong>：已根据 DUBAI 8 维定量数据排除了后台陪跑、锁高刷和热降频异常。如用户仅对单 App（如会议软件）自身编解码能效提出优化诉求，属于体验能效专项，需另行采集 <code>hiperf</code>/<code>trace</code> 分析。",
+        next_step_tag: "出口：复制说明直接关单",
+        nav: {
+          action_summary: "直接复制上方「关单说明」回复测试/用户，无需拉取设备日志。",
+          log_window: "无需查日志（已触发亮屏正常豁免）",
+          keywords: ["无异常待查"],
+          grep_cmd: null,
+          hiperf_cmd: "# 仅当需做会议 App 自身能效专项优化时才需补抓（非故障单）：\nhiperf record -p <meeting_pid> -d 30 -f 1000 --call-stack dwarf -o /data/local/tmp/perf.data"
+        },
+        compare_meta: "亮屏报障段 14:00~15:35（分屏网课）vs Ref 同机轻度亮屏 09:30~10:20（电子书阅读）",
+        comparison_rows: [
+          { dim: "整机真值", entity: "电池真实均流 I_real", target: "1392 mA (13.8%/h)", ref: "460 mA (4.6%/h)", diff: "3.0x（重度分屏预期内）", tone: "warn", highlight: false },
+          { dim: "前台并发", entity: "前台应用总驻留（多窗判定）", target: "188%（会议 96% + 笔记 92%）", ref: "100%（阅读器）", diff: "确认分屏双窗并发", tone: "ok", highlight: false },
+          { dim: "后台陪跑", entity: "全机无关后台模拟总占比", target: "6.4%", ref: "5.1%", diff: "+1.3 pp（远低于 15% 红线）", tone: "ok", highlight: false },
+          { dim: "屏幕高刷", entity: "亮度 / >=120Hz 驻留比", target: "亮度 76% / 120Hz 占 11.2%", ref: "亮度 38% / 120Hz 占 2.0%", diff: "LTPO 动态回落正常", tone: "ok", highlight: false },
+          { dim: "硬件器件", entity: "Display + CPU + Camera/Audio", target: "38% + 31% + 19%", ref: "52% + 24% + 0%", diff: "与音视频会议场景吻合", tone: "ok", highlight: false },
+          { dim: "温控状态", entity: "最高壳温 / 热降频占比", target: "38.6℃ / 0%", ref: "32.1℃ / 0%", diff: "无过热降频", tone: "ok", highlight: false }
+        ],
+        slices: [
+          { type: "亮屏", window: "11-19 14:00 ~ 15:35", duration: "95 min", real_ma: "1392.0 mA", drop_rate: "13.8%/h", tag: "正常豁免", tag_tone: "good", note: "命中报障窗 · 分屏网课+笔记，后台干净", row_class: "" },
+          { type: "亮屏", window: "11-19 09:30 ~ 10:20", duration: "50 min", real_ma: "460.0 mA", drop_rate: "4.6%/h", tag: "Ref 参照段", tag_tone: "good", note: "同库亮屏最低均流参照段", row_class: "row-ref" },
+          { type: "灭屏", window: "11-19 00:30 ~ 07:10", duration: "400 min", real_ma: "15.4 mA", drop_rate: "0.15%/h", tag: "正常", tag_tone: "muted", note: "夜间灭屏待机完全正常", row_class: "" }
+        ],
+        slot_title: "亮屏 8 维槽位自检清单（SQL_ON_1 ~ SQL_ON_8）",
+        slots: [
+          { id: "SQL_ON_1", name: "器件分布 & 模拟覆盖率", status: "正常", tone: "good", detail: "Display 38%、CPU 31%、Camera/Audio 19%；覆盖率 88.5%。" },
+          { id: "SQL_ON_2", name: "亮度 / LTPO 高刷 / 合成", status: "正常", tone: "good", detail: "平均亮度 76%，>=120Hz 仅 11.2%，GPU 合成占比 8.5%（无退化）。" },
+          { id: "SQL_ON_3", name: "前台驻留 & 多窗并发", status: "命中豁免", tone: "blue", detail: "视频会议 96% + 笔记 92%（合计 188% > 120%，确认双窗并发）。" },
+          { id: "SQL_ON_4", name: "全机后台陪跑占比", status: "正常", tone: "good", detail: "全机无关后台占比 6.4%（< 15%），无异常持锁大户。" },
+          { id: "SQL_ON_5", name: "CPU 热点线程 & 大小核频点", status: "部分无数据", tone: "muted", detail: "中核为主（62%），大核高负载仅 9%；线程级明细表缺失（标无数据）。" },
+          { id: "SQL_ON_6", name: "GPU 频点 & DDR/ROM", status: "正常", tone: "good", detail: "GPU 平均负载 22%，无异常存储读写突刺。" },
+          { id: "SQL_ON_7", name: "网络 / Camera / Audio / 笔", status: "正常", tone: "good", detail: "音视频流速率 2.4 Mbps 稳定，手写笔仅正常书写无异常复充。" },
+          { id: "SQL_ON_8", name: "壳温热降频 & 异常事件", status: "正常", tone: "good", detail: "最高壳温 38.6℃，ThermalLevel 全程 0，无 3min 异常事件。" }
+        ],
+        memories: [
+          {
+            table: "知识库召回结果",
+            badge_tone: "muted",
+            title: "未命中故障死法（符合正常使用白名单）",
+            meta: "一阶段已完成白名单硬前提校验",
+            content: "无需关联故障案例，直接向用户/测试说明多窗音视频并发功耗特性后关单即可。"
+          }
+        ]
+      },
+
+      all_normal_pass: {
+        label: "5. 全库正常 · 未见异常",
+        meta: {
+          device_id: "BETA-W12-008",
+          stat_date: "2026-12-01",
+          model_spec: "MatePad Pro 13.2 · 10100 mAh",
+          version: "5.0.0.132(Beta4)",
+          user_feedback: "昨晚好像掉了一点电，帮忙核查一下",
+          analysis_stage: "dubai_only",
+          skill_name: "power-review (v2 一阶段 DUBAI 快筛)"
+        },
+        verdict: {
+          tone: "good",
+          power_verdict: "正常耗电",
+          attribution_status: "未见异常（未超阈值与基线）",
+          deep_log_advice: "未见明显异常 · 无需深挖",
+          confidence: "高（未超阈值与基线）",
+          owner_team: "无需转单（未见异常）",
+          headline: "正常耗电 · 全部灭屏切片均未超出异常红线，未见明显功耗异常",
+          summary: "灭屏真实均流 15.2 mA（同机 Ref 12.1 mA 的 1.3 倍），AP 深睡率 93.4%，未达到异常红线与相对抬升门槛，无需进入二阶段查日志。",
+          fingerprint: "screen_off|normal:within_baseline",
+          cluster_hint: "正常单无需聚类深挖",
+          alert: {
+            tone: "good",
+            title: "未见明显功耗异常",
+            text: "全部有效切片均未超出异常红线与基线抬升门槛，不再兜底硬抓异常段。"
+          },
+          transfer_comment: "【DUBAI 一阶段核查正常 · 建议关闭】\n设备：BETA-W12-008（MatePad Pro 13.2 / 5.0.0.132）| 日期：2026-12-01\n数据：灭屏均流 15.2 mA（同机 Ref 12.1 mA，1.3x），AP 深睡率 93.4%，未见明显功耗异常。"
+        },
+        baseline_notice: {
+          tone: "blue",
+          title: "已自动沉淀 1 条正常基准候选（#18 · 状态：待人工审核）",
+          text: "已从本机低耗 Ref 段自动提取（12.1 mA / 深睡 95.8% / 时长 180 min），通过防污染护栏并写入 power_memory.db。审核通过前不会参与跨机基准计算；请在看板「DUBAI 正常基线」点击审核通过，或执行下方命令：",
+          approve_cmd: "python .claude/skills/power-review/scripts/stage4_evolve/memory_store.py approve-baseline --baseline-id 18"
+        },
+        kpis: [
+          { label: "最高灭屏段均流", value: "15.2 mA", sub: "同机 Ref 12.1 mA（1.3x）", tone: "good" },
+          { label: "AP 深度休眠率", value: "93.4%", sub: "灭屏健康线 >= 80%", tone: "good" },
+          { label: "软件模拟覆盖率", value: "84.0%", sub: "软件侧可正常解释", tone: "good" },
+          { label: "推荐去向", value: "无需转单", sub: "正常耗电 · 直接关闭", tone: "good" }
+        ],
+        slice_tag: "全部灭屏切片均正常",
+        plain_bullets: [
+          "<strong>耗电水平与基线对照</strong>：最高灭屏段真实均流 <strong>15.2 mA</strong>，仅是同机 Ref（12.1 mA）的 <strong>1.3 倍</strong>，属于正常待机波动。",
+          "<strong>切片逐段判定</strong>：全库 3 段有效灭屏切片全部正常（无异常段），不再强行挑最高一段标异常。",
+          "<strong>正常基线沉淀</strong>：已自动将 12.1 mA 的健康 Ref 段写入待人工审核队列（<code>#18</code>），人工审核通过后生效。"
+        ],
+        boundary_note: "<strong>一阶段能力边界</strong>：已核验全部有效放电切片与 4 项口径自检，无需进入二阶段查日志。",
+        next_step_tag: "出口：直接关单",
+        nav: {
+          action_summary: "未见明显异常，直接复制上方评语关闭即可；如需沉淀进跨机基准，人工审核 #18 通过即可。",
+          log_window: "无需查日志",
+          keywords: ["无需深挖"]
+        },
+        compare_meta: "各段均处正常范围",
+        comparison_rows: [
+          { dim: "电池真值", entity: "真实放电均流 I_real", target: "15.2 mA", ref: "12.1 mA", diff: "+3.1 mA (正常波动)", tone: "ok" },
+          { dim: "L1 休眠", entity: "AP 深度休眠率", target: "93.4%", ref: "95.8%", diff: "-2.4% (健康)", tone: "ok" }
+        ],
+        slices_summary: "共 3 段：正常 2 · Ref 1 · 异常 0",
+        slices: [
+          { type: "灭屏", window: "23:10 - 01:40", duration: "150 min", real_ma: "15.2 mA", drop_rate: "0.15%/h", tag: "正常", tag_tone: "good", note: "灭屏均流与休眠指标正常" },
+          { type: "灭屏", window: "01:55 - 04:00", duration: "125 min", real_ma: "13.8 mA", drop_rate: "0.14%/h", tag: "正常", tag_tone: "good", note: "灭屏均流与休眠指标正常" },
+          { type: "灭屏 Ref", window: "04:05 - 07:05", duration: "180 min", real_ma: "12.1 mA", drop_rate: "0.12%/h", tag: "Ref 参照段", tag_tone: "good", note: "低耗参照段（已自动沉淀待审核 #18）", row_class: "row-ref" }
+        ],
+        slots: [
+          { id: "SQL_OFF_1", name: "AP 深睡与模拟覆盖率", status: "正常", tone: "good", detail: "AP 深睡 93.4%，覆盖率 84.0%，无明显异常耗电。" }
+        ],
+        memories: []
+      },
+
+      short_pct_observe: {
+        label: "6. 短切片掉1% · 待观察",
+        meta: {
+          device_id: "BETA-W12-011",
+          stat_date: "2026-12-01",
+          model_spec: "MatePad Pro 13.2 · 10100 mAh",
+          version: "5.0.0.132(Beta4)",
+          user_feedback: "午休半小时好像掉了 1% 电",
+          analysis_stage: "dubai_only",
+          skill_name: "power-review (v2 一阶段 DUBAI 快筛)"
+        },
+        verdict: {
+          tone: "warning",
+          power_verdict: "待观察",
+          attribution_status: "待观察（整数电量%估算仅掉约 1.0%，精度不足）",
+          deep_log_advice: "暂不建议深挖 · 建议核对 mAh 真值或拉长采样",
+          confidence: "中（精度不足/轻微波动）",
+          owner_team: "暂不转单（继续观察）",
+          headline: "待观察 · 仅靠整数电量%估算且只掉 1%，不直接判异常",
+          summary: "灭屏 30 分钟内电量从 80% 跳变至 79%（1% 整数跳变在大电池平板上会被放大为 200 mA / 2%/h），但 AP 深睡率 91.5% 正常，按防误判规则标为待观察。",
+          fingerprint: "screen_off|observe:insufficient_precision",
+          cluster_hint: "精度不足样本不参与故障聚类",
+          alert: {
+            tone: "warning",
+            title: "数据精度不足或轻微波动（暂不判异常）",
+            text: "大电池平板 1%≈100 mAh，30 分钟短切片跨过 1% 整数边界会被显著放大；建议核查电池表 mAh 真值列，或拉长灭屏采样 >= 2 小时。"
+          }
+        },
+        kpis: [
+          { label: "估算均流 [估算值]", value: "200.0 mA", sub: "仅掉 1%（30 min 量化放大）", tone: "warning" },
+          { label: "AP 深度休眠率", value: "91.5%", sub: "灭屏健康线 >= 80%", tone: "good" },
+          { label: "切片有效掉电", value: "1.0%", sub: "整数%判异常门槛 >= 2%", tone: "warning" },
+          { label: "推荐去向", value: "继续观察", sub: "暂不转单 · 不消耗日志深挖", tone: "blue" }
+        ],
+        slice_tag: "短切片精度不足",
+        plain_bullets: [
+          "<strong>防误判保护生效</strong>：该段缺少 <code>mAh</code> 字段，仅靠整数 <code>level %</code> 在 30 分钟内跨过 1% 边界，属于典型量化放大误差。",
+          "<strong>休眠状态正常</strong>：同一时段 AP 深睡率 <strong>91.5%</strong>，未见持续持锁或高频唤醒。",
+          "<strong>处理建议</strong>：暂不判异常，也不沉淀进正常基线库；建议拉长待机时长（>= 2 小时）复测。"
+        ],
+        boundary_note: "<strong>一阶段能力边界</strong>：已启用整数电量 % 短切片防误判保护，避免大电池平板短时段误报满屏异常。",
+        next_step_tag: "出口：暂不深挖",
+        nav: {
+          action_summary: "先核对真实 .db 是否有 mAh / 电流积分列；若仅整数 %，需待掉电 >= 2% 或 >= 2 小时再判。",
+          log_window: "暂无需查日志",
+          keywords: ["核对 mAh 字段"]
+        },
+        compare_meta: "无健康参照段",
+        comparison_rows: [
+          { dim: "电池估值", entity: "整数 % 反推均流 [估算值]", target: "200.0 mA (掉 1%)", ref: "无数据", diff: "精度不足·待观察", tone: "warn" },
+          { dim: "L1 休眠", entity: "AP 深度休眠率", target: "91.5%", ref: "无数据", diff: "休眠健康", tone: "ok" }
+        ],
+        slices_summary: "共 1 段：待观察 1 · 异常 0",
+        slices: [
+          { type: "灭屏", window: "12:40 - 13:10", duration: "30 min", real_ma: "200.0 mA [估算值]", drop_rate: "2.0%/h", tag: "待观察", tag_tone: "blue", note: "整数电量%估算仅掉约 1.0%（<2%），精度不足待观察" }
+        ],
+        slots: [
+          { id: "SQL_OFF_1", name: "AP 深睡与覆盖率", status: "正常", tone: "good", detail: "AP 深睡 91.5%，无明显持续唤醒。" }
+        ],
+        memories: []
+      }
+    };
+
+    let currentKey = "screen_off_deep_log";
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 1600);
+    }
+
+    async function copyText(text, label) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("✓ 已复制" + (label ? "：" + label : ""));
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast("✓ 已复制" + (label ? "：" + label : ""));
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderDataObject(data) {
+      // 顶部元信息
+      const m = data.meta || {};
+      if (m.device_id) {
+        document.title = `DUBAI 一阶段快筛 - ${m.device_id}${m.stat_date ? ` (${m.stat_date})` : ""}`;
+      }
+      document.getElementById("metaItems").innerHTML = `
+        <strong>${escapeHtml(m.device_id || "-")}</strong>
+        <span class="meta-sep">|</span>
+        <span>日期：${escapeHtml(m.stat_date || "-")}</span>
+        <span class="meta-sep">|</span>
+        <span>${escapeHtml(m.model_spec || "未知机型")}</span>
+        <span class="meta-sep">|</span>
+        <span>版本：<code>${escapeHtml(m.version || "-")}</code></span>
+        ${m.user_feedback ? `<span class="meta-sep">|</span><span>报障原话：“${escapeHtml(m.user_feedback)}”</span>` : ""}
+      `;
+
+      // 第一屏结论卡
+      const v = data.verdict || {};
+      const verdictCard = document.getElementById("verdictCard");
+      verdictCard.className = `card verdict-card tone-${v.tone || "critical"}`;
+
+      const toneBadgeMap = {
+        critical: "badge-critical",
+        warning: "badge-warning",
+        good: "badge-good",
+        blue: "badge-blue"
+      };
+
+      const gradeBadge = v.match_grade_label
+        ? `<span class="badge ${v.match_grade_tone ? (toneBadgeMap[v.match_grade_tone] || "badge-muted") : "badge-muted"}">${escapeHtml(v.match_grade_label)}</span>`
+        : "";
+      const refSourceBadge = v.ref_source_label
+        ? `<span class="badge badge-blue">${escapeHtml(v.ref_source_label)}</span>`
+        : "";
+
+      document.getElementById("badgeRow").innerHTML = `
+        <span class="badge badge-purple">阶段一 · DUBAI 快筛（未看设备日志）</span>
+        <span class="badge ${toneBadgeMap[v.tone] || "badge-muted"}">${escapeHtml(v.power_verdict || "待判定")} · ${escapeHtml(v.attribution_status || "-")}</span>
+        <span class="badge badge-muted">置信度：${escapeHtml(v.confidence || "初筛")}</span>
+        ${gradeBadge}
+        ${refSourceBadge}
+        ${v.owner_team ? `<span class="badge badge-blue">推荐去向：${escapeHtml(v.owner_team)}</span>` : ""}
+      `;
+
+      document.getElementById("headline").textContent = v.headline || "";
+      document.getElementById("summaryText").textContent = v.summary || "";
+      document.getElementById("fingerprintCode").textContent = v.fingerprint || "-";
+      document.getElementById("clusterHint").textContent = v.cluster_hint ? `· ${v.cluster_hint}` : "";
+      document.getElementById("copyFpBtn").onclick = () => copyText(v.fingerprint || "", "物理指纹");
+
+      // 特别预警条（低覆盖率硬件漏电 / 撞库直判 / 修复后回归 / 白名单通过）
+      const alertSlot = document.getElementById("alertSlot");
+      if (v.alert) {
+        alertSlot.innerHTML = `
+          <div class="callout callout-${v.alert.tone || "warning"}">
+            <div class="callout-title">${escapeHtml(v.alert.title)}</div>
+            <div>${escapeHtml(v.alert.text)}</div>
+          </div>
+        `;
+      } else {
+        alertSlot.innerHTML = "";
+      }
+
+      // 4 张 KPI 体检卡
+      document.getElementById("kpiGrid").innerHTML = (data.kpis || []).map(k => `
+        <div class="kpi-box">
+          <div class="kpi-label">${escapeHtml(k.label)}</div>
+          <div class="kpi-value tone-${k.tone || "blue"}">${escapeHtml(k.value)}</div>
+          <div class="kpi-sub">${escapeHtml(k.sub || "")}</div>
+        </div>
+      `).join("");
+
+      // 若有直接转单/关单评语，直接放到第一屏底部一键复制
+      const transferSlot = document.getElementById("transferSlot");
+      if (v.transfer_comment) {
+        transferSlot.innerHTML = `
+          <div style="margin-top:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <strong style="font-size:13px;">可直接粘贴的转单 / 关单评语</strong>
+              <button class="btn btn-primary btn-xs" id="copyTransferBtn" type="button">一键复制评语</button>
+            </div>
+            <div class="copy-box">${escapeHtml(v.transfer_comment)}</div>
+          </div>
+        `;
+        document.getElementById("copyTransferBtn").onclick = () => copyText(v.transfer_comment, "转单/关单评语");
+      } else {
+        transferSlot.innerHTML = "";
+      }
+
+      // 正常基线自动沉淀提示（待人工审核）
+      const baselineSlot = document.getElementById("baselineNoticeSlot");
+      if (baselineSlot) {
+        const bn = data.baseline_notice;
+        if (bn) {
+          const cmdHtml = bn.approve_cmd
+            ? `<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                 <code style="font-size:12px;word-break:break-all;">${escapeHtml(bn.approve_cmd)}</code>
+                 <button class="btn btn-xs" id="copyApproveBaselineBtn" type="button">复制审核通过命令</button>
+               </div>`
+            : "";
+          baselineSlot.innerHTML = `
+            <div class="callout callout-${bn.tone || "blue"}" style="margin-top:12px;">
+              <div class="callout-title">${escapeHtml(bn.title)}</div>
+              <div>${escapeHtml(bn.text)}</div>
+              ${cmdHtml}
+            </div>
+          `;
+          const approveBtn = document.getElementById("copyApproveBaselineBtn");
+          if (approveBtn && bn.approve_cmd) {
+            approveBtn.onclick = () => copyText(bn.approve_cmd, "审核通过命令");
+          }
+        } else {
+          baselineSlot.innerHTML = "";
+        }
+      }
+
+      // 2. 发生了什么 & 查证导航卡
+      document.getElementById("sliceTag").textContent = data.slice_tag || "";
+      document.getElementById("plainBullets").innerHTML = (data.plain_bullets || []).map(b => `<li>${b}</li>`).join("");
+      document.getElementById("boundaryBox").innerHTML = data.boundary_note || "";
+
+      document.getElementById("nextStepTag").textContent = data.next_step_tag || "";
+      const nav = data.nav || { action_summary: "", log_window: "-", keywords: [] };
+      const navBlocks = [
+        `
+          <div class="nav-item">
+            <div class="nav-item-head"><span>建议处置动作</span></div>
+            <div style="font-size:13px;">${nav.action_summary || "-"}</div>
+          </div>
+        `,
+        `
+          <div class="nav-item">
+            <div class="nav-item-head">
+              <span>建议二阶段日志时间窗</span>
+              <button class="btn btn-xs" type="button" data-copy="${escapeHtml(nav.log_window || "")}" data-label="日志时间窗">复制</button>
+            </div>
+            <div style="font-size:13px;font-weight:600;">${escapeHtml(nav.log_window || "-")}</div>
+          </div>
+        `,
+        `
+          <div class="nav-item">
+            <div class="nav-item-head">
+              <span>优先检索关键词 / Tag（含知识库召回）</span>
+              <button class="btn btn-xs" type="button" data-copy="${escapeHtml((nav.keywords || []).join(' | '))}" data-label="检索关键词">复制</button>
+            </div>
+            <div class="tag-list">
+              ${(nav.keywords || []).map(kw => `<span class="chip">${escapeHtml(kw)}</span>`).join("")}
+            </div>
+          </div>
+        `
+      ];
+
+      if (nav.grep_cmd) {
+        navBlocks.push(`
+          <div class="nav-item">
+            <div class="nav-item-head">
+              <span>二阶段日志预筛入口命令（log_funnel.py）</span>
+              <button class="btn btn-xs" type="button" data-copy="${escapeHtml(nav.grep_cmd)}" data-label="预筛命令">复制命令</button>
+            </div>
+            <div class="nav-cmd">${escapeHtml(nav.grep_cmd)}</div>
+          </div>
+        `);
+      }
+
+      if (nav.hiperf_cmd) {
+        navBlocks.push(`
+          <div class="nav-item">
+            <div class="nav-item-head">
+              <span>缺线程明细时的线下补抓命令（hiperf）</span>
+              <button class="btn btn-xs" type="button" data-copy="${escapeHtml(nav.hiperf_cmd)}" data-label="hiperf 命令">复制命令</button>
+            </div>
+            <div class="nav-cmd">${escapeHtml(nav.hiperf_cmd)}</div>
+          </div>
+        `);
+      }
+
+      const navPanel = document.getElementById("navPanel");
+      navPanel.innerHTML = navBlocks.join("");
+      navPanel.querySelectorAll("[data-copy]").forEach(btn => {
+        btn.onclick = () => copyText(btn.dataset.copy, btn.dataset.label);
+      });
+
+      // 3. 四列对比表
+      document.getElementById("compareMeta").textContent = data.compare_meta || "";
+      const diffClass = { up: "diff-up", warn: "diff-warn", ok: "diff-ok", muted: "muted" };
+      const compRows = data.comparison_rows || [];
+      document.getElementById("comparisonBody").innerHTML = compRows.length
+        ? compRows.map(r => `
+            <tr class="${r.highlight ? "row-highlight" : ""}">
+              <td><span class="badge badge-muted">${escapeHtml(r.dim || "指标")}</span></td>
+              <td><strong>${escapeHtml(r.entity)}</strong></td>
+              <td class="num">${escapeHtml(r.target)}</td>
+              <td class="num">${escapeHtml(r.ref)}</td>
+              <td class="${diffClass[r.tone] || ""}">${escapeHtml(r.diff)}</td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="5" class="muted" style="text-align:center;">暂无四列对比明细</td></tr>`;
+
+      // 4. 全库有效切片表
+      const slices = data.slices || [];
+      const slicesSummaryEl = document.getElementById("slicesSummary");
+      if (slicesSummaryEl) {
+        slicesSummaryEl.textContent = data.slices_summary || `共 ${slices.length} 段有效放电切片（已剔除充电及拔充回落期）`;
+      }
+      document.getElementById("slicesBody").innerHTML = slices.length
+        ? slices.map(s => `
+            <tr class="${s.row_class || ""}">
+              <td><strong>${escapeHtml(s.type)}</strong></td>
+              <td class="num">${escapeHtml(s.window)}</td>
+              <td class="num">${escapeHtml(s.duration)}</td>
+              <td class="num"><strong>${escapeHtml(s.real_ma)}</strong></td>
+              <td class="num">${escapeHtml(s.drop_rate)}</td>
+              <td><span class="badge badge-${s.tag_tone || "muted"}">${escapeHtml(s.tag)}</span></td>
+              <td class="muted">${escapeHtml(s.note || "")}</td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="7" class="muted" style="text-align:center;">暂无有效切片记录</td></tr>`;
+
+      // 5. 折叠底稿：槽位 + 知识库召回
+      const slots = data.slots || [];
+      const memories = data.memories || [];
+      const hitCount = slots.filter(s => s.tone === "critical" || s.tone === "warning").length;
+      const missCount = slots.filter(s => s.missing || (s.status || "").includes("无数据")).length;
+      document.getElementById("detailsSummaryHint").textContent =
+        `${slots.length} 个槽位（异常命中 ${hitCount} / 缺表标无数据 ${missCount}）· 知识库召回 ${memories.length} 条`;
+      document.getElementById("slotSectionTitle").textContent = data.slot_title || "DUBAI 多维槽位自检清单";
+
+      document.getElementById("slotGrid").innerHTML = slots.length
+        ? slots.map(s => `
+            <div class="slot-card ${s.tone === "critical" ? "hit" : ""} ${s.missing ? "missing" : ""}">
+              <div class="slot-head">
+                <span><code>${escapeHtml(s.id)}</code> ${escapeHtml(s.name)}</span>
+                <span class="badge badge-${s.tone || "muted"}">${escapeHtml(s.status)}</span>
+              </div>
+              <div style="color:var(--text-secondary);">${escapeHtml(s.detail)}</div>
+            </div>
+          `).join("")
+        : `<div class="muted">本次未提供逐槽位明细（仅展示核心四列对比表）。</div>`;
+
+      document.getElementById("memoryList").innerHTML = memories.length
+        ? memories.map(mem => `
+            <div class="memory-card">
+              <div class="memory-meta">
+                <span class="badge badge-${mem.badge_tone || "muted"}">${escapeHtml(mem.table)}</span>
+                <span>${escapeHtml(mem.meta || "")}</span>
+              </div>
+              <div style="font-weight:700;margin-bottom:4px;">${escapeHtml(mem.title)}</div>
+              <div style="color:var(--text-secondary);">${escapeHtml(mem.content)}</div>
+            </div>
+          `).join("")
+        : `<div class="muted">知识库暂无历史匹配记录。</div>`;
+    }
+
+    function renderScenario(key) {
+      currentKey = key;
+      document.querySelectorAll(".pill-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.key === key);
+      });
+      renderDataObject(SCENARIOS[key]);
+    }
+
+    // 深浅色切换
+    document.getElementById("themeToggle").onclick = () => {
+      const root = document.documentElement;
+      const isDark = root.getAttribute("data-theme") === "dark" ||
+        (!root.getAttribute("data-theme") && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      root.setAttribute("data-theme", isDark ? "light" : "dark");
+    };
+
+    if (window.__DUBAI_REPORT_DATA__) {
+      const bar = document.getElementById("previewBar");
+      if (bar) bar.style.display = "none";
+      renderDataObject(window.__DUBAI_REPORT_DATA__);
+    } else {
+      const pillsEl = document.getElementById("scenarioPills");
+      Object.entries(SCENARIOS).forEach(([key, item]) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pill-btn";
+        btn.dataset.key = key;
+        btn.textContent = item.label;
+        btn.onclick = () => renderScenario(key);
+        pillsEl.appendChild(btn);
+      });
+      renderScenario(currentKey);
+    }
+  </script>
+</body>
+</html>

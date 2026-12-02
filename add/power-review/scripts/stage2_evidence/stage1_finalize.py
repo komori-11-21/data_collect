@@ -63,7 +63,7 @@ _DEFAULT_THRESHOLDS: Dict[str, Dict[str, Any]] = {
     "screen_on": {
         "abnormal_drop_rate_pct_per_h": 12.0,
         "abnormal_i_real_ma": 1000.0,
-        "severe_i_real_ma": 1400.0,
+        "severe_i_real_ma": 2200.0,
         "abnormal_bg_share_pct": 25.0,
         "exemption_max_bg_share_pct": 15.0,
         "min_ratio_vs_healthy_ref": 1.4,
@@ -212,7 +212,7 @@ def classify_slice(
 
     # 亮屏判定
     abn_ma = float(on_cfg.get("abnormal_i_real_ma", 1000.0))
-    severe_ma = float(on_cfg.get("severe_i_real_ma", 1400.0))
+    severe_ma = float(on_cfg.get("severe_i_real_ma", 2200.0))
     abn_drop = float(on_cfg.get("abnormal_drop_rate_pct_per_h", 12.0))
     abn_bg = float(on_cfg.get("abnormal_bg_share_pct", 25.0))
     min_ratio = float(on_cfg.get("min_ratio_vs_healthy_ref", 1.4))

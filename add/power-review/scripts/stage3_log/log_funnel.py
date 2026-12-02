@@ -718,6 +718,221 @@ def run_query_slice(args: argparse.Namespace) -> dict[str, Any]:
     }
 
 
+_RE_PID_INLINE = re.compile(r"\b(?:callerPid|caller_pid|pid)\s*[:=]\s*(\d+)\b", re.IGNORECASE)
+_RE_ERR_WORD = re.compile(r"\b(?:error|err|fail|failed|abort|aborted|timeout|exception|retry|denied)\b", re.IGNORECASE)
+
+
+def run_backtrack(args: argparse.Namespace) -> dict[str, Any]:
+    """模式 3：不限死 10 分钟前移，往前追溯锁/资源的申请起点、释放记录与 callerPid。"""
+    t0 = time.perf_counter()
+    keyword = (args.backtrack or "").strip()
+    if not keyword:
+        raise ValueError("--backtrack 必须提供锁名或关键词")
+
+    kw_re = re.compile(re.escape(keyword), re.IGNORECASE)
+    lookback = max(0, int(args.lookback_min))
+    target_start = parse_cli_datetime(args.start) if args.start else None
+    target_end = parse_cli_datetime(args.end) if args.end else None
+    default_year = target_start.year if target_start else datetime.now().year
+
+    win_start: Optional[datetime] = None
+    if target_start and lookback > 0:
+        win_start = target_start - timedelta(minutes=lookback)
+    windows: list[tuple[datetime, datetime]] = []
+    if win_start and target_end:
+        windows.append((win_start, target_end))
+    max_window_end = target_end or datetime(2099, 12, 31)
+
+    all_files = discover_log_files(Path(args.log_dir))
+    selected_files: list[Path] = []
+    for fp in all_files:
+        if windows:
+            f_start, f_end, _ = probe_file_time_bounds(fp, default_year, max_window_end)
+            if not windows_overlap(f_start, f_end, windows):
+                continue
+        selected_files.append(fp)
+
+    ctx = max(0, int(args.context_lines))
+    max_samples = max(5, int(args.max_lines))
+    acquire_events: list[dict[str, Any]] = []
+    release_events: list[dict[str, Any]] = []
+    other_events: list[dict[str, Any]] = []
+    caller_pids: set[str] = set()
+    total_hits = 0
+
+    for fp in selected_files:
+        ring: deque[str] = deque(maxlen=min(ctx, 10))
+        last_ts: Optional[datetime] = None
+        for line_no, raw_line in enumerate(iter_lines(fp), start=1):
+            stripped = raw_line.rstrip("\r\n")
+            parsed = parse_line(stripped, default_year)
+            ts = parsed.ts or last_ts
+            if parsed.ts:
+                last_ts = parsed.ts
+
+            if win_start and ts and ts < win_start:
+                ring.append(stripped)
+                continue
+            if target_end and ts and ts > target_end:
+                continue
+
+            if kw_re.search(stripped):
+                total_hits += 1
+                pids_in_line = _RE_PID_INLINE.findall(stripped)
+                for p in pids_in_line:
+                    caller_pids.add(p)
+                if parsed.pid and parsed.pid.isdigit():
+                    pids_in_line = list(dict.fromkeys([*pids_in_line, parsed.pid]))
+
+                rec = {
+                    "file": fp.name,
+                    "line_no": line_no,
+                    "timestamp": ts.strftime("%Y-%m-%d %H:%M:%S") if ts else "",
+                    "pid": parsed.pid,
+                    "tag": parsed.tag,
+                    "pids_mentioned": pids_in_line,
+                    "line": stripped[:320],
+                    "before": list(ring)[-3:],
+                }
+                if _RE_ACQUIRE.search(stripped):
+                    if len(acquire_events) < max_samples:
+                        acquire_events.append(rec)
+                elif _RE_RELEASE.search(stripped):
+                    if len(release_events) < max_samples:
+                        release_events.append(rec)
+                else:
+                    if len(other_events) < 20:
+                        other_events.append(rec)
+
+            ring.append(stripped)
+
+    return {
+        "mode": "backtrack",
+        "keyword": keyword,
+        "window": {
+            "search_start": win_start.strftime("%Y-%m-%d %H:%M:%S") if win_start else "file_begin",
+            "search_end": target_end.strftime("%Y-%m-%d %H:%M:%S") if target_end else "file_end",
+            "lookback_min": lookback,
+        },
+        "files_scanned": len(selected_files),
+        "total_hits": total_hits,
+        "acquire_count": len(acquire_events),
+        "release_count": len(release_events),
+        "caller_pids": sorted(caller_pids),
+        "acquire_events": acquire_events,
+        "release_events": release_events,
+        "other_samples": other_events,
+        "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
+    }
+
+
+def run_trace_pid(args: argparse.Namespace) -> dict[str, Any]:
+    """模式 4：自动做 包名 <-> PID 映射，并拉取目标 PID 在窗口内的完整关键业务日志。"""
+    t0 = time.perf_counter()
+    target = (args.trace_pid or "").strip()
+    if not target:
+        raise ValueError("--trace-pid 必须提供包名关键字或数字 PID")
+
+    lookback = max(0, int(args.lookback_min))
+    target_start = parse_cli_datetime(args.start) if args.start else None
+    target_end = parse_cli_datetime(args.end) if args.end else None
+    default_year = target_start.year if target_start else datetime.now().year
+
+    win_start: Optional[datetime] = None
+    if target_start and lookback > 0:
+        win_start = target_start - timedelta(minutes=lookback)
+    windows: list[tuple[datetime, datetime]] = []
+    if win_start and target_end:
+        windows.append((win_start, target_end))
+    max_window_end = target_end or datetime(2099, 12, 31)
+
+    all_files = discover_log_files(Path(args.log_dir))
+    selected_files: list[Path] = []
+    for fp in all_files:
+        if windows:
+            f_start, f_end, _ = probe_file_time_bounds(fp, default_year, max_window_end)
+            if not windows_overlap(f_start, f_end, windows):
+                continue
+        selected_files.append(fp)
+
+    target_pids: set[str] = set()
+    binding_lines: list[dict[str, Any]] = []
+    is_numeric_pid = target.isdigit()
+
+    if is_numeric_pid:
+        target_pids.add(target)
+        bind_re = re.compile(rf"\b(?:callerPid|caller_pid|pid)\s*[:=]\s*{re.escape(target)}\b", re.IGNORECASE)
+    else:
+        bind_re = re.compile(re.escape(target), re.IGNORECASE)
+
+    # 第 1 趟：收集 包名 <-> PID 绑定行（若传入包名，自动抽取绑定的 PID）
+    for fp in selected_files:
+        for line_no, raw_line in enumerate(iter_lines(fp), start=1):
+            stripped = raw_line.rstrip("\r\n")
+            if not bind_re.search(stripped):
+                continue
+            parsed = parse_line(stripped, default_year)
+            if not is_numeric_pid:
+                found_inline = _RE_PID_INLINE.findall(stripped)
+                for p in found_inline:
+                    target_pids.add(p)
+                if not found_inline and parsed.pid and parsed.pid.isdigit():
+                    target_pids.add(parsed.pid)
+            if len(binding_lines) < 30:
+                binding_lines.append(
+                    {
+                        "file": fp.name,
+                        "line_no": line_no,
+                        "timestamp": parsed.ts.strftime("%Y-%m-%d %H:%M:%S") if parsed.ts else "",
+                        "line": stripped[:320],
+                    }
+                )
+
+    # 第 2 趟：拉出目标 PID 的业务日志（按时间窗，优先完整保留 E/W 报错与首尾时间线）
+    max_lines = max(10, int(args.max_lines))
+    timeline_lines: list[str] = []
+    error_lines: list[str] = []
+    total_pid_lines = 0
+
+    if target_pids:
+        for fp in selected_files:
+            last_ts: Optional[datetime] = None
+            for raw_line in iter_lines(fp):
+                stripped = raw_line.rstrip("\r\n")
+                parsed = parse_line(stripped, default_year)
+                ts = parsed.ts or last_ts
+                if parsed.ts:
+                    last_ts = parsed.ts
+                if win_start and ts and ts < win_start:
+                    continue
+                if target_end and ts and ts > target_end:
+                    continue
+
+                if parsed.pid in target_pids:
+                    total_pid_lines += 1
+                    if len(timeline_lines) < max_lines:
+                        timeline_lines.append(stripped[:320])
+                    if (parsed.level in {"E", "W", "F"} or _RE_ERR_WORD.search(parsed.message)) and len(error_lines) < 40:
+                        error_lines.append(stripped[:320])
+
+    return {
+        "mode": "trace_pid",
+        "query": target,
+        "resolved_pids": sorted(target_pids),
+        "window": {
+            "search_start": win_start.strftime("%Y-%m-%d %H:%M:%S") if win_start else "file_begin",
+            "search_end": target_end.strftime("%Y-%m-%d %H:%M:%S") if target_end else "file_end",
+            "lookback_min": lookback,
+        },
+        "files_scanned": len(selected_files),
+        "binding_lines": binding_lines,
+        "total_pid_lines": total_pid_lines,
+        "error_or_warn_lines": error_lines,
+        "timeline_sample": timeline_lines,
+        "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
+    }
+
+
 def build_arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="power-review 阶段三高性能日志漏斗与预打包工具")
     # 模式 1：单趟预打包
@@ -740,6 +955,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
     # 模式 2：热切片极速补查
     p.add_argument("--query-slice", help="对已切出的 target_slice.log/ref_slice.log 执行极速补查")
     p.add_argument("--pattern", help="配合 --query-slice 使用的正则表达式")
+
+    # 模式 3 & 4：顺藤摸瓜追查（回溯锁起点 / 包名<->PID 反查与业务链路拉取）
+    p.add_argument("--backtrack", help="往前追溯锁/资源在异常段前的申请(Acquire)与释放(Release)记录及 callerPid")
+    p.add_argument("--trace-pid", help="传入包名或数字 PID，自动反查 包名<->PID 绑定并拉取该 PID 的业务日志")
+    p.add_argument("--lookback-min", type=int, default=180, help="配合 --backtrack/--trace-pid 往前追溯分钟数（默认 180，0 表示全目录）")
+    p.add_argument("--max-lines", type=int, default=120, help="配合 --backtrack/--trace-pid 最多输出条数（默认 120）")
     return p
 
 
@@ -752,8 +973,22 @@ def main() -> int:
         print(json.dumps(res, ensure_ascii=False, indent=2))
         return 0
 
+    if args.backtrack:
+        if not args.log_dir:
+            parser.error("--backtrack 模式必须提供 --log-dir")
+        res = run_backtrack(args)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.trace_pid:
+        if not args.log_dir:
+            parser.error("--trace-pid 模式必须提供 --log-dir")
+        res = run_trace_pid(args)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+
     if not args.log_dir or not args.start or not args.end:
-        parser.error("预打包模式必须提供 --log-dir、--start 和 --end（或使用 --query-slice 补查）")
+        parser.error("预打包模式必须提供 --log-dir、--start 和 --end（或使用 --query-slice / --backtrack / --trace-pid）")
 
     digest = run_digest(args)
     # stdout 仅打印精简摘要，完整内容已写入 output_dir/log_digest.json
